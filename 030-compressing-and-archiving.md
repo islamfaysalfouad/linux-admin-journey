@@ -1,163 +1,176 @@
 # Lecture 30 — Compressing & Archiving
 
-## ⭐ الفكرة في جملة واحدة
-Compressing = بتصغر حجم الـ file | Archiving = بتجمع files/dirs في file واحد — وغالباً بتعملهم مع بعض.
+## ⭐ One Line Summary
+**Compressing** = reduce file size | **Archiving** = bundle files/dirs into one file | Usually done together.
 
 ---
 
-## 📌 Compression Tools
+## 📌 Compression Tools Comparison
 
-### المقارنة بين الـ 3 tools
-
-| Tool | Extension | Speed | Compression |
+| Tool | Extension | Speed | Compression Ratio |
 |---|---|---|---|
-| `gzip` | `.gz` | ⚡ أسرع | متوسطة |
-| `bzip2` | `.bz2` | 🐢 أبطأ | أحسن من gzip |
-| `xz` | `.xz` | 🐢🐢 أبطأ | الأقوى |
+| `gzip` | `.gz` | ⚡ Fastest | Medium |
+| `bzip2` | `.bz2` | 🐢 Slower | Better than gzip |
+| `xz` | `.xz` | 🐢🐢 Slowest | Best (smallest size) |
 
-> **ملاحظتك الذكية ✅:** gzip أسرع بس bzip2 بتضغط أكتر، وxz الأكتر تضغيطاً بس بتاخد وقت أطول.
+---
 
-### Compress a single file
+## 🗜️ Compressing a Single File
+
 ```bash
-gzip file1        # → file1.gz     (الأصل اتحذف)
-bzip2 file1       # → file1.bz2
-xz file1          # → file1.xz
+# Compress (original file gets deleted automatically)
+gzip file1          # → file1.gz
+bzip2 file1         # → file1.bz2
+xz file1            # → file1.xz
+
+# Decompress
+gzip -d file1.gz    # or: gunzip file1.gz
+bzip2 -d file1.bz2  # or: bunzip2 file1.bz2
+xz -d file1.xz      # or: unxz file1.xz
 ```
 
-### Decompress
-```bash
-gzip -d file1.gz      # أو: gunzip file1.gz
-bzip2 -d file1.bz2    # أو: bunzip2 file1.bz2
-xz -d file1.xz        # أو: unxz file1.xz
-```
-
-### ⚠️ مهم
-- بعد الـ compress الـ original file بيتحذف تلقائياً
-- الـ extension بيعرفك الـ file محضوط بإيه
-- نفس الـ commands للـ decompress بس `-d`
+> ⚠️ After compression, the **original file is deleted** — only the compressed version remains.
 
 ---
 
 ## 📦 Archiving with `tar`
 
-### ليه Archiving؟
-- الـ compression بتشتغل على file واحدة بس
-- لو عندك directory → لازم تعمل archive الأول عشان تجمعه في file واحدة
-- بعدين تعمل compress عليه
+### Why Archive?
+Compression tools work on **single files only**.
+If you have a directory → archive it first → then compress.
 
 ```
 dir/
- ├── file
- ├── dir2/
- │    └── file
- └── file
-        ↓ tar
-  archive.tar   ← file واحدة تقدر تضغطها
+ ├── file1
+ ├── subdir/
+ │    └── file2
+ └── file3
+      ↓  tar
+  archive.tar   ← one file, ready to compress
 ```
 
-### tar Options الأساسية
+### Core `tar` Options
 
-| Option | معناه |
+| Option | Meaning |
 |---|---|
-| `-c` | create — اعمل archive جديد |
-| `-x` | extract — فك الـ archive |
-| `-t` | list — اعرض محتوى الـ archive |
-| `-f` | file — اسم الـ archive (لازم دايماً) |
-| `-v` | verbose — وريني اللي بيحصل |
+| `-c` | **C**reate a new archive |
+| `-x` | e**X**tract from archive |
+| `-t` | lis**T** archive contents |
+| `-f` | **F**ile name (always required) |
+| `-v` | **V**erbose — show what's happening |
 
-### عمل Archive (بدون compression)
+### Create & Extract Archive (no compression)
 ```bash
-tar -cf etc-backup.tar /etc
-#       ↑              ↑
-#    اسم الـ archive   الـ dir اللي هتعمله archive
-```
-> **ملاحظة:** الـ size هيبقى تقريباً نفس الـ original (27M مثلاً) — لأن مفيش compression لسه.
+# Create
+sudo tar -cf etc-backup.tar /etc
+#           ↑               ↑
+#        archive name     source dir
 
-### فك Archive
-```bash
+# List contents
+tar -tf etc-backup.tar
+
+# Extract
 tar -xf etc-backup.tar
 ```
-> بيرجع الـ `/etc` في نفس المكان الأصلي تلقائياً.
+
+> **Note:** Archive size ≈ original size (e.g. 27M) — no compression yet.
 
 ---
 
-## 🔥 Compress + Archive معاً (الأقوى)
+## 🔥 Compress + Archive Together
 
-### باستخدام gzip
+### Using gzip (`-z`)
 ```bash
+# Create
 sudo tar -czf etc-2.tar.gz /etc
-#           ↑
-#        z = gzip
-```
-```bash
-# النتيجة: etc-2.tar → 25M | etc-2.tar.gz → 5.5M
+
+# Extract
+tar -xzf etc-2.tar.gz
 ```
 
-### باستخدام bzip2
+### Using bzip2 (`-j`)
 ```bash
+# Create
 sudo tar -cjf etc-4.tar.bz2 /etc
-#           ↑
-#        j = bzip2
-# النتيجة: 4.5M (أحسن من gzip)
+
+# Extract
+tar -xjf etc-4.tar.bz2
 ```
 
-### باستخدام xz
+### Using xz (`-J` capital J)
 ```bash
+# Create
 sudo tar -cJf etc-5.tar.xz /etc
-#           ↑
-#        J = xz (capital J)
-# النتيجة: 3.4M (الأقوى)
-```
 
-### فك Compressed Archive
-```bash
-tar -xzf etc-2.tar.gz    # فك gzip archive
-tar -xjf etc-4.tar.bz2   # فك bzip2 archive
-tar -xJf etc-5.tar.xz    # فك xz archive
+# Extract
+tar -xJf etc-5.tar.xz
 ```
 
 ---
 
-## ⏱️ قياس الوقت مع `time`
-```bash
-time gzip file      # بيوريك كام وقت أخدت العملية
-time xz file        # xz أبطأ بكتير من gzip
-```
-> استخدمه عشان تشوف الفرق الحقيقي بين الـ tools.
+## 📊 Real Results (from practice)
 
----
-
-## 📊 مقارنة النتائج العملية (من تجربتك)
-
-| Archive | Size | Notes |
+| File | Size | Tool |
 |---|---|---|
-| `etc-backup.tar` | 27M | archive بس، مفيش compression |
-| `etc-2.tar.gz` | 5.5M | gzip compression |
-| `etc-4.tar.bz2` | 4.5M | bzip2 — أحسن من gzip |
-| `etc-5.tar.xz` | 3.4M | xz — الأقوى |
+| `etc-backup.tar` | 27M | No compression |
+| `etc-2.tar.gz` | 5.5M | gzip |
+| `etc-4.tar.bz2` | 4.5M | bzip2 |
+| `etc-5.tar.xz` | 3.4M | xz |
 
 ---
 
-## ⚠️ تصحيح مهم
-كتبت في ملاحظاتك إن `tar -xzf` بيستخدم `gzip` لما بيعمل extract من `.tar.gz` ✅ صح.
-بس لاحظ:
-- `-z` = gzip
-- `-j` = bzip2  
-- `-J` = xz (capital J مش صغير)
+## ⏱️ Measure Compression Time
 
-ده اللي ممكن يتلخبط — الـ `J` الكبيرة هي xz.
+```bash
+time gzip file      # fast
+time xz file        # much slower but smaller
+```
 
 ---
 
-## 💡 ملاحظاتك الكويسة ✅
-- فاهم إن الـ archiving مش بيمسح الـ dir الأصلي — بيعمل copy
-- لاحظت إن الـ size بيفرق بين الـ 3 tools فعلاً وجربت بنفسك
-- فهمت إن الـ compression بتشتغل على الـ algorithm المختلف = نتيجة مختلفة
+## 🎯 When to Use What?
+
+| Situation | Use |
+|---|---|
+| Daily backups, logs | `gzip` — fast enough |
+| Balance size & speed | `bzip2` |
+| Distributing software, uploading | `xz` — smallest size |
+
+---
+
+## ⚠️ Common Mistake
+```
+-z = gzip
+-j = bzip2
+-J = xz   ← capital J (easy to mix up!)
+```
+
+---
+
+## 🔑 Quick Reference
+
+```bash
+# Archive only
+tar -cf  archive.tar  /dir    # create
+tar -tf  archive.tar          # list
+tar -xf  archive.tar          # extract
+
+# Archive + Compress
+tar -czf archive.tar.gz  /dir   # gzip
+tar -cjf archive.tar.bz2 /dir   # bzip2
+tar -cJf archive.tar.xz  /dir   # xz
+
+# Extract compressed
+tar -xzf archive.tar.gz
+tar -xjf archive.tar.bz2
+tar -xJf archive.tar.xz
+```
 
 ---
 
 ## 💡 My Notes
-- `tar -cf` = create | `tar -xf` = extract | `tar -tf` = list
-- `-z` gzip | `-j` bzip2 | `-J` xz
-- Archive أول → compress تاني = أحسن نتيجة
-- `sudo` لازم لما بتعمل archive لـ `/etc` عشان في files محتاجة permissions
+- Archiving alone doesn't save space — always combine with compression
+- `sudo` needed when archiving system dirs like `/etc`
+- The `-f` option must always point to the archive filename
+- `tar` preserves metadata (permissions, ownership, timestamps)
+- When extracting without `sudo`, permissions from original archive may not restore correctly
